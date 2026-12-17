@@ -274,7 +274,7 @@ $('ocrCloud').onclick=()=>ocrRun(async()=>{
   $('ocrStatus').textContent='Solicitando captura nueva mediante Supabase…';
   const response=await fetch(BASE+'/functions/v1/vmos-recognize',{
     method:'POST',headers:{apikey:apiKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',Accept:'image/png, image/jpeg, application/json'},
-    body:JSON.stringify({padCode:'AC32010830774'}),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60000)
+    body:JSON.stringify({padCode:'APP63664OQ9LR976'}),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(60000)
   });
   if(!response.ok){let detail='';try{const d=await response.json();detail=d.error||d.message||''}catch{}throw Error('Supabase HTTP '+response.status+(detail?' — '+detail:''));}
   const blob=await response.blob();
