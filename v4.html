@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>RoK Farm Cloud v4</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f31;--line:#30405b;--text:#edf3fc;--muted:#a5b2c7;--gold:#e8bd67;--green:#61cf97;--red:#f9a8a8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}header{background:#111b2b;border-bottom:1px solid var(--line);padding:20px 16px}header>div,main{max-width:1120px;margin:auto}header h1{font-size:23px;margin:0 0 5px}header span{color:var(--gold)}main{padding:20px 16px 50px}.muted,small{font-size:13px;color:var(--muted);line-height:1.55}h2{font-size:20px;margin:0 0 12px}h3{margin:0 0 12px}.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.login{max-width:495px;margin:22px auto}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.metric strong{display:block;font-size:19px;margin-top:6px;overflow-wrap:anywhere}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.toolbar{margin:14px 0}.toolbar input{flex:1;min-width:140px}button,input,select,textarea{font:inherit}button{background:var(--gold);color:#172130;border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer}button.alt{background:#1d2a40;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.55;cursor:wait}input,select,textarea{min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0d1726;color:var(--text)}.toolbar select{width:auto}label{display:block;color:var(--muted);font-size:13px;margin:0 0 12px}label input,label select,label textarea{display:block;margin-top:5px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}.tabs button{flex:1;white-space:nowrap;min-width:100px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:710px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}th{color:var(--muted);font-weight:600}.tag{display:inline-block;border-radius:18px;background:#27394d;padding:4px 8px;font-size:12px}.tag.good{color:#bcf6d4;background:#174a34}.message{margin:12px 0;padding:11px 13px;border-radius:8px;background:#183528;color:#b9f6d1;white-space:pre-wrap;overflow-wrap:anywhere}.message.error{background:#42282d;color:var(--red)}.message.info{background:#20304a;color:#dce9ff}dialog{width:min(530px,94vw);max-height:90vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:20px}dialog::backdrop{background:#000b}.entries>div{padding:12px 0;border-bottom:1px solid var(--line)}[hidden]{display:none!important}.full{width:100%}.empty{padding:24px 8px;text-align:center;color:var(--muted)}.session{font-size:13px;overflow-wrap:anywhere}.note{margin-top:16px}.tabs [aria-selected=true]{background:var(--gold);color:#172130}.right{justify-content:flex-end}a{color:var(--gold)}@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.grid>.metric:first-child{grid-column:1/-1}.panel{padding:12px}.formgrid{grid-template-columns:1fr}.tabs button{font-size:13px}.toolbar select{width:100%}header{padding:16px}main{padding:14px 12px 35px}}
+</style>
+</head>
+<body>
+<header><div><h1>RoK Farm Cloud <span>v4</span></h1><small>Granjas y recursos · almacenamiento en la nube</small></div></header>
+<main>
+<section id="login" class="panel login">
+<h2>Iniciar sesión</h2>
+<p class="muted">Usa el usuario que creaste en Supabase Authentication. No uses la contraseña de Rise of Kingdoms.</p>
+<form id="loginForm">
+<label>Proyecto Supabase<input value="https://cigckbasgeusmlmaabhc.supabase.co" readonly></label>
+<label>Publishable key<input id="key" required autocomplete="off" placeholder="sb_publishable_..."></label>
+<label>Correo electrónico<input id="email" type="email" required autocomplete="username"></label>
+<label>Contraseña<input id="password" type="password" required autocomplete="current-password"></label>
+<button class="full" type="submit">Entrar</button>
+</form>
+<p class="muted">Solo se acepta la clave pública. La sesión no se conserva al cerrar o recargar la página.</p>
+<div id="loginMessage" class="message info" role="status" hidden></div>
+</section>
+<section id="app" hidden>
+<div class="row between"><span class="session" id="identity"></span><div class="row"><button class="alt" id="refresh">Actualizar</button><button class="alt" id="logout">Cerrar sesión</button></div></div>
+<div id="message" role="status" aria-live="polite" class="message" hidden></div>
+<div class="grid toolbar">
+<div class="metric"><small>Granjas</small><strong id="farmCount">0</strong><small id="realmCount">0 reinos</small></div>
+<div class="metric"><small>Comida</small><strong id="totalFood">0</strong></div>
+<div class="metric"><small>Madera</small><strong id="totalWood">0</strong></div>
+<div class="metric"><small>Piedra</small><strong id="totalStone">0</strong></div>
+<div class="metric"><small>Oro</small><strong id="totalGold">0</strong></div>
+</div>
+<nav class="tabs" aria-label="Secciones">
+<button type="button" data-tab="farms" aria-selected="true">Granjas</button>
+<button type="button" data-tab="history" class="alt" aria-selected="false">Historial</button>
+<button type="button" data-tab="tasks" class="alt" aria-selected="false">Tareas</button>
+<button type="button" data-tab="backup" class="alt" aria-selected="false">Respaldo</button>
+</nav>
+<section id="farms" class="page">
+<div class="toolbar row"><input id="search" placeholder="Buscar granja o reino" aria-label="Buscar granja o reino"><select id="realmFilter" aria-label="Filtrar por reino"><option value="">Todos los reinos</option></select><button id="newFarm">+ Agregar granja</button></div>
+<div class="panel tablewrap"><table><thead><tr><th>Granja</th><th>Reino</th><th>CH</th><th>Comida</th><th>Madera</th><th>Piedra</th><th>Oro</th><th>Estado</th><th></th></tr></thead><tbody id="farmRows"></tbody></table><p class="empty" id="emptyFarms" hidden>No hay granjas. Agrega una o importa tu respaldo v3.</p></div>
+</section>
+<section id="history" class="page panel" hidden>
+<div class="row between"><h2>Historial de RSS</h2><button id="newMovement">+ Registrar</button></div>
+<p class="muted">Los movimientos son registros manuales de tu historial; para cambiar el saldo actual, edita la granja.</p><div class="entries" id="movementRows"></div>
+</section>
+<section id="tasks" class="page panel" hidden>
+<div class="row between"><h2>Tareas planificadas</h2><button id="newTask">+ Tarea</button></div><p class="muted">Lista de tareas guardadas. No se ejecutan dentro del juego ni se envían notificaciones automáticamente.</p><div class="entries" id="taskRows"></div>
+</section>
+<section id="backup" class="page panel" hidden>
+<h2>Copias de seguridad</h2>
+<p class="muted">Importa granjas y saldos de tu respaldo v3 cuando la lista esté vacía. El archivo v3 original conserva su historial antiguo; esta importación no cambia la versión 3 ni borra datos. Si hay nombres repetidos, cada fila conservará su propia cuenta.</p>
+<label>Respaldo JSON de v3<input id="importFile" type="file" accept=".json,application/json"></label>
+<div id="importPreview" class="muted" aria-live="polite"></div>
+<div class="row toolbar"><button id="importGo" disabled>Importar granjas y saldos</button><button id="exportGo" class="alt">Descargar respaldo v4</button></div>
+<p class="muted">El respaldo v4 descarga todas tus tablas como JSON. No incluye contraseñas ni claves. La restauración completa de v4 aún no está implementada.</p>
+</section>
+<p class="muted note">Datos registrados por ti. RoK Farm Cloud no está conectado al cliente de Rise of Kingdoms, no consulta sus tropas y no recolecta automáticamente.</p>
+</section>
+</main>
+<dialog id="farmDialog"><form id="farmForm"><h3 id="farmTitle">Agregar granja</h3><input id="farmId" type="hidden"><div class="formgrid">
+<label>Nombre<input id="farmName" required maxlength="120"></label>
+<label>Reino<input id="farmRealm" required maxlength="80" placeholder="Ej. 2563" list="realmsList"><datalist id="realmsList"></datalist></label>
+<label>Ayuntamiento<select id="farmCH"></select></label>
+<label>Estado registrado<select id="farmStatus"><option>Pendiente</option><option>Recolectando</option><option>En pausa</option><option>Revisar</option><option>Activo</option></select></label>
+<label>Poder<input id="farmPower" type="number" min="0" step="1" max="9007199254740991" required value="0"></label>
+<label>Comida<input id="farmFood" type="number" min="0" step="1" max="9007199254740991" required value="0"></label>
+<label>Madera<input id="farmWood" type="number" min="0" step="1" max="9007199254740991" required value="0"></label>
+<label>Piedra<input id="farmStone" type="number" min="0" step="1" max="9007199254740991" required value="0"></label>
+<label>Oro<input id="farmGold" type="number" min="0" step="1" max="9007199254740991" required value="0"></label>
+<label>Notas<textarea id="farmNotes" rows="2" maxlength="500"></textarea></label>
+</div><p class="muted">Los valores se guardarán en Supabase.</p><div class="message error" id="farmError" hidden role="status"></div><div class="row right"><button type="button" class="alt" data-close="farmDialog">Cancelar</button><button type="submit">Guardar</button></div></form></dialog>
+<dialog id="movementDialog"><form id="movementForm"><h3>Registrar movimiento</h3>
+<label>Granja<select id="movementFarm" required></select></label>
+<div class="formgrid"><label>Recurso<select id="movementResource"><option value="food">Comida</option><option value="wood">Madera</option><option value="stone">Piedra</option><option value="gold">Oro</option></select></label>
+<label>Tipo<select id="movementType"><option value="incoming">Entrada</option><option value="outgoing">Salida</option><option value="transfer">Transferencia</option></select></label></div>
+<label>Cantidad<input type="number" id="movementAmount" required min="1" step="1" max="9007199254740991"></label>
+<label>Descripción<input id="movementDesc" maxlength="500"></label>
+<div id="movementError" class="message error" hidden role="status"></div><div class="row right"><button type="button" class="alt" data-close="movementDialog">Cancelar</button><button>Registrar</button></div></form></dialog>
+<dialog id="taskDialog"><form id="taskForm"><h3>Planificar tarea</h3>
+<label>Granja<select id="taskFarm"><option value="">General</option></select></label>
+<label>Título<input id="taskTitle" required maxlength="140" placeholder="Ej. Revisar marchas"></label>
+<label>Fecha y hora<input id="taskTime" type="datetime-local"></label><label>Notas<textarea id="taskDesc" rows="2" maxlength="500"></textarea></label>
+<div id="taskError" class="message error" hidden role="status"></div><div class="row right"><button type="button" class="alt" data-close="taskDialog">Cancelar</button><button>Guardar tarea</button></div></form></dialog>
+<script>
+'use strict';
+const BASE='https://cigckbasgeusmlmaabhc.supabase.co';
+const $=id=>document.getElementById(id);
+const tables=['kingdoms','farms','resource_balances','resource_movements','tasks'];
+const keys=['food','wood','stone','gold'];
+const names={food:'Comida',wood:'Madera',stone:'Piedra',gold:'Oro',incoming:'Entrada',outgoing:'Salida',transfer:'Transferencia',pending:'Pendiente',in_progress:'En curso',completed:'Completada'};
+const state=()=>Object.fromEntries(tables.map(t=>[t,[]]));
+let db=state(),session=null,apiKey='',busy=false,preview=null;
+const fmt=x=>{try{return BigInt(x??0).toLocaleString('es-EC')}catch{return String(x??0)}};
+const val=id=>$(id).value.trim();
+const iso=d=>d?new Date(d).toLocaleString('es-EC'):'Sin fecha';
+const uid=()=>session.user.id;
+const message=(s,kind='ok',id='message')=>{let el=$(id);el.hidden=!s;el.textContent=s||'';el.className='message '+(kind==='error'?'error':kind==='info'?'info':'')};
+const el=(tag,content,cls)=>{const x=document.createElement(tag);if(content!==undefined)x.textContent=content;if(cls)x.className=cls;return x};
+const btn=(caption,handler)=>{const x=el('button',caption,'alt');x.type='button';x.addEventListener('click',handler);return x};
+function integer(v){let s=String(v??0);if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s)))throw Error('Usa cantidades enteras entre 0 y 9 007 199 254 740 991.');return Number(s)}
+function setBusy(on){busy=on;document.querySelectorAll('button').forEach(b=>b.disabled=on);if(!on)$('importGo').disabled=!preview||db.farms.length>0}
+async function run(fn,errorId='message'){if(busy)return;setBusy(true);message('','info',errorId);try{await fn()}catch(e){message(e.message||'No se pudo completar la operación.','error',errorId)}finally{setBusy(false)}}
+async function call(path,{method='GET',body,auth=true,prefer}={}){
+const headers={apikey:apiKey,Accept:'application/json'};if(auth){if(!session?.access_token)throw Error('Inicia sesión de nuevo.');headers.Authorization='Bearer '+session.access_token}
+if(body!==undefined)headers['Content-Type']='application/json';if(prefer)headers.Prefer=prefer;
+const r=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error'});
+const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{throw Error('Respuesta no válida de Supabase.')}
+if(!r.ok)throw Error((data?.message||data?.msg||data?.error_description||data?.error||('HTTP '+r.status))+(r.status===401?' — Comprueba tus datos o vuelve a iniciar sesión.':''));
+return data;
+}
+async function api(table,query={},opts={}){const q=new URLSearchParams(query);return call('/rest/v1/'+table+(q.size?'?'+q:''),opts)}
+async function list(table){let all=[];for(let offset=0;;offset+=500){const page=await api(table,{select:'*',user_id:'eq.'+uid(),order:'id.asc',limit:500,offset});if(!Array.isArray(page))throw Error('No se pudo leer '+table);all.push(...page);if(page.length<500)return all}}
+async function load(){const rows=await Promise.all(tables.map(list));db=Object.fromEntries(tables.map((t,i)=>[t,rows[i]]));render()}
+function realmName(id){return db.kingdoms.find(k=>k.id===id)?.name||'Sin asignar'}
+function farmTitle(id){const f=db.farms.find(f=>f.id===id);return f?f.farm_name+' · '+realmName(f.kingdom_id):'General'}
+function balances(id){return db.resource_balances.find(b=>b.farm_id===id)||{}}
+function fillSelect(node,options,initial){node.replaceChildren();for(const [value,label] of options){const o=el('option',label);o.value=value;node.append(o)}if(initial&&options.some(x=>x[0]===initial))node.value=initial}
+function render(){
+$('farmCount').textContent=db.farms.length;$('realmCount').textContent=db.kingdoms.length+' reinos';
+for(const k of keys){let total=0n;for(const b of db.resource_balances){try{total+=BigInt(b[k]??0)}catch{}}$('total'+k[0].toUpperCase()+k.slice(1)).textContent=fmt(total)}
+const ksorted=[...db.kingdoms].sort((a,b)=>a.name.localeCompare(b.name));
+fillSelect($('realmFilter'),[['','Todos los reinos'],...ksorted.map(k=>[k.id,k.name])],$('realmFilter').value);
+$('realmsList').replaceChildren(...ksorted.map(k=>{const o=el('option');o.value=k.name;return o}));
+renderFarms();
+const byDate=(a,b)=>String(b.created_at??'').localeCompare(String(a.created_at??''));
+$('movementRows').replaceChildren();for(const m of [...db.resource_movements].sort(byDate)){let d=el('div');d.append(el('strong',farmTitle(m.farm_id)+' · '+names[m.resource_type]+' · '+fmt(m.amount)),el('p',names[m.movement_type]+' · '+iso(m.created_at)+(m.description?' · '+m.description:''),'muted'));$('movementRows').append(d)}
+if(!db.resource_movements.length)$('movementRows').append(el('p','No hay movimientos registrados.','muted'));
+$('taskRows').replaceChildren();for(const t of [...db.tasks].sort(byDate)){let d=el('div'),r=el('div',undefined,'row between');let info=el('div');info.append(el('strong',t.title),el('p',farmTitle(t.farm_id)+' · '+iso(t.scheduled_at)+' · '+(names[t.status]||t.status)+(t.description?' · '+t.description:''),'muted'));r.append(info);if(t.status!=='completed')r.append(btn('Completar',()=>run(async()=>{await api('tasks',{id:'eq.'+t.id,user_id:'eq.'+uid()},{method:'PATCH',body:{status:'completed'},prefer:'return=minimal'});await load();message('Tarea completada.')})));d.append(r);$('taskRows').append(d)}
+if(!db.tasks.length)$('taskRows').append(el('p','No hay tareas.','muted'));
+$('importGo').disabled=busy||!preview||db.farms.length>0;
+}
+function renderFarms(){let rows=$('farmRows');rows.replaceChildren();const q=val('search').toLowerCase(),realm=val('realmFilter');for(const f of [...db.farms].sort((a,b)=>a.farm_name.localeCompare(b.farm_name,undefined,{numeric:true}))){const r=realmName(f.kingdom_id);if((realm&&f.kingdom_id!==realm)||!(f.farm_name+' '+r).toLowerCase().includes(q))continue;const row=el('tr'),b=balances(f.id);for(const x of [f.farm_name,r,f.ch_level?'CH'+f.ch_level:'—',...keys.map(k=>fmt(b[k]))])row.append(el('td',x));let status=el('td');status.append(el('span',f.status==='active'?'Activo':f.status||'Pendiente','tag '+(f.status==='Recolectando'?'good':'')));row.append(status);let a=el('td');a.append(btn('Editar',()=>openFarm(f)));row.append(a);rows.append(row)}$('emptyFarms').hidden=rows.children.length>0}
+function clearSession(){session=null;apiKey='';db=state();preview=null;$('app').hidden=true;$('login').hidden=false;$('identity').textContent='';$('password').value='';$('importFile').value='';$('importPreview').textContent='';message('','info','loginMessage');render()}
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const k=val('key');if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(k))throw Error('Copia solo la Publishable key que comienza por sb_publishable_.');apiKey=k;let s;try{s=await call('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:val('email'),password:$('password').value}})}finally{$('password').value=''}
+if(!s?.user?.id||!s.access_token)throw Error('No se recibió una sesión válida.');session=s;try{await load()}catch(e){session=null;throw e}$('identity').textContent='Conectado: '+(s.user.email||'Usuario');$('login').hidden=true;$('app').hidden=false;message('Conexión correcta. Datos leídos desde Supabase.');},'loginMessage')});
+$('refresh').onclick=()=>run(async()=>{await load();message('Datos actualizados desde Supabase.')});
+$('logout').onclick=()=>run(async()=>{try{await call('/auth/v1/logout?scope=local',{method:'POST'})}catch{}clearSession();message('Sesión cerrada en este dispositivo.','info','loginMessage')});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{const active=x===b;x.className=active?'':'alt';x.setAttribute('aria-selected',active?'true':'false')});document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==b.dataset.tab)});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
+$('search').oninput=renderFarms;$('realmFilter').onchange=renderFarms;
+fillSelect($('farmCH'),[['','Sin indicar'],...Array.from({length:25},(_,i)=>[String(i+1),'CH'+(i+1)])]);
+function openFarm(f){let b=f?balances(f.id):{};$('farmForm').reset();$('farmTitle').textContent=f?'Editar granja':'Agregar granja';$('farmId').value=f?.id||'';$('farmName').value=f?.farm_name||('Farm '+String(db.farms.length+1).padStart(2,'0'));$('farmRealm').value=f?realmName(f.kingdom_id):'';$('farmCH').value=f?.ch_level??'';$('farmStatus').value=f?.status==='active'?'Activo':(f?.status||'Pendiente');if(!$('farmStatus').value)$('farmStatus').value='Pendiente';$('farmPower').value=f?.power??0;$('farmNotes').value=f?.notes??'';for(const k of keys)$('farm'+k[0].toUpperCase()+k.slice(1)).value=b[k]??0;message('','info','farmError');$('farmDialog').showModal()}
+$('newFarm').onclick=()=>openFarm(null);
+async function getRealm(name){const found=db.kingdoms.find(k=>k.name===name);if(found)return found.id;const k=await api('kingdoms',{on_conflict:'user_id,name'},{method:'POST',body:{user_id:uid(),name},prefer:'resolution=merge-duplicates,return=representation'});if(!k?.[0]?.id)throw Error('No se pudo crear el reino.');db.kingdoms.push(k[0]);return k[0].id}
+async function saveFarm(row,b,id){
+if(id){const result=await api('farms',{id:'eq.'+id,user_id:'eq.'+uid()},{method:'PATCH',body:row,prefer:'return=representation'});if(!result?.length)throw Error('La granja ya no está disponible. Actualiza la lista.')}
+else{const result=await api('farms',{}, {method:'POST',body:row,prefer:'return=representation'});id=result?.[0]?.id;if(!id)throw Error('No se obtuvo el ID de la granja.');$('farmId').value=id}
+try{await api('resource_balances',{on_conflict:'farm_id,user_id'},{method:'POST',body:{user_id:uid(),farm_id:id,...b,updated_at:new Date().toISOString()},prefer:'resolution=merge-duplicates,return=minimal'})}catch(e){throw Error('La ficha de la granja se guardó, pero falló el saldo. Vuelve a guardar para completar: '+e.message)}
+}
+$('farmForm').onsubmit=e=>{e.preventDefault();run(async()=>{if(!val('farmName')||!val('farmRealm'))throw Error('Escribe un nombre y reino.');const b=Object.fromEntries(keys.map(k=>[k,integer(val('farm'+k[0].toUpperCase()+k.slice(1)))]));const power=integer(val('farmPower'));const kingdom=await getRealm(val('farmRealm'));await saveFarm({user_id:uid(),kingdom_id:kingdom,farm_name:val('farmName'),ch_level:val('farmCH')?Number(val('farmCH')):null,power,status:val('farmStatus'),notes:val('farmNotes')},b,val('farmId'));await load();$('farmDialog').close();message('Granja y saldo guardados en la nube.');},'farmError')};
+const farmOpts=()=>db.farms.map(f=>[f.id,farmTitle(f.id)]);
+$('newMovement').onclick=()=>{if(!db.farms.length){message('Agrega primero una granja.','info');return}$('movementForm').reset();fillSelect($('movementFarm'),farmOpts());message('','info','movementError');$('movementDialog').showModal()};
+$('movementForm').onsubmit=e=>{e.preventDefault();run(async()=>{const amount=integer(val('movementAmount'));if(amount<1)throw Error('La cantidad debe ser positiva.');await api('resource_movements',{}, {method:'POST',body:{user_id:uid(),farm_id:val('movementFarm'),resource_type:val('movementResource'),amount,movement_type:val('movementType'),description:val('movementDesc')},prefer:'return=minimal'});$('movementDialog').close();await load();message('Movimiento registrado; el saldo no se ha modificado.');},'movementError')};
+$('newTask').onclick=()=>{$('taskForm').reset();fillSelect($('taskFarm'),[['','General'],...farmOpts()]);message('','info','taskError');$('taskDialog').showModal()};
+$('taskForm').onsubmit=e=>{e.preventDefault();run(async()=>{if(!val('taskTitle'))throw Error('Escribe un título.');await api('tasks',{}, {method:'POST',body:{user_id:uid(),farm_id:val('taskFarm')||null,title:val('taskTitle'),description:val('taskDesc'),scheduled_at:val('taskTime')?new Date(val('taskTime')).toISOString():null,status:'pending'},prefer:'return=minimal'});$('taskDialog').close();await load();message('Tarea guardada.');},'taskError')};
+$('importFile').onchange=async()=>{preview=null;$('importGo').disabled=true;const file=$('importFile').files[0];if(!file){$('importPreview').textContent='';return}try{if(file.size>5_000_000)throw Error('Archivo demasiado grande.');const data=JSON.parse(await file.text());if(!Array.isArray(data.farms)||!Array.isArray(data.logs)||!data.farms.length||data.farms.length>500)throw Error('Esta no es una copia v3 válida (1 a 500 granjas).');preview=data.farms.map((f,i)=>{if(!f||typeof f.name!=='string'||!f.name.trim()||f.name.length>120)throw Error('Nombre inválido en fila '+(i+1));const ch=String(f.ch??'').match(/^CH([1-9]|1\d|2[0-5])$/i);const status=['Pendiente','Recolectando','En pausa','Revisar'].includes(f.status)?f.status:'Pendiente';return {name:f.name.trim(),realm:String(f.realm??'').trim().slice(0,80)||'Sin asignar',ch:ch?Number(ch[1]):null,status,resources:Object.fromEntries(keys.map(k=>[k,integer(f[k]??0)]))}});$('importPreview').textContent=preview.length+' granjas preparadas · '+new Set(preview.map(f=>f.realm)).size+' reinos · '+data.logs.length+' movimientos antiguos quedan en el respaldo v3.';if(db.farms.length)$('importPreview').textContent+=' La importación solo se permite con la lista vacía.';$('importGo').disabled=busy||db.farms.length>0;}catch(e){preview=null;$('importPreview').textContent='Error: '+e.message}};
+$('importGo').onclick=()=>run(async()=>{await load();if(!preview||db.farms.length)throw Error('La importación requiere una lista de granjas vacía. No se sobrescribirá nada.');if(!confirm('¿Importar '+preview.length+' granjas y sus saldos? Conserva tu respaldo v3.'))return;
+const source=preview;const realmIds=new Map();for(const name of new Set(source.map(f=>f.realm)))realmIds.set(name,await getRealm(name));
+const rows=source.map(f=>({id:crypto.randomUUID(),user_id:uid(),kingdom_id:realmIds.get(f.realm),farm_name:f.name,ch_level:f.ch,status:f.status,power:0}));
+await api('farms',{}, {method:'POST',body:rows,prefer:'return=minimal'});
+try{await api('resource_balances',{}, {method:'POST',body:rows.map((f,i)=>({user_id:uid(),farm_id:f.id,...source[i].resources})),prefer:'return=minimal'})}catch(e){await load();throw Error('Las fichas se importaron, pero el saldo no se guardó. Conserva tu respaldo y no repitas la importación: '+e.message)}
+preview=null;$('importFile').value='';$('importPreview').textContent='';await load();message(rows.length+' granjas y sus saldos importados. El historial antiguo permanece en tu copia v3.');});
+$('exportGo').onclick=()=>run(async()=>{await load();const blob=new Blob([JSON.stringify({version:4,exported_at:new Date().toISOString(),...db},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='rok-farm-cloud-v4-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Respaldo preparado.')});
+render();
+</script>
+</body>
+</html>
