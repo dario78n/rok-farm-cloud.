@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
+<title>RoK Farm Cloud v3</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--p:#151f31;--p2:#1d2a40;--line:#30405b;--t:#edf3fc;--m:#a5b2c7;--gold:#e8bd67;--green:#61cf97}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif}header{padding:20px 15px;background:#111b2b;border-bottom:1px solid var(--line)}main,header>div{max-width:1100px;margin:auto;padding-left:14px;padding-right:14px}h1{font-size:22px;margin:0}header p,.muted{color:var(--m);font-size:12px}main{padding-top:16px;padding-bottom:40px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.card,.panel{background:var(--p);border:1px solid var(--line);border-radius:13px;padding:13px}.metric{font-size:20px;font-weight:750;margin-top:4px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}.toolbar input,.toolbar select,input,select{background:#0d1726;color:var(--t);border:1px solid var(--line);padding:10px;border-radius:8px;min-width:0}.toolbar input{flex:1;min-width:140px}button{border:0;border-radius:8px;padding:10px 12px;background:var(--gold);color:#182131;font-weight:700}button.alt{background:var(--p2);border:1px solid var(--line);color:var(--t)}.tablewrap{overflow:auto}.tbl{border-collapse:collapse;width:100%;min-width:760px}.tbl th,.tbl td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:12px}.tbl th{color:var(--m)}.tag{font-size:11px;border-radius:20px;padding:4px 7px;background:#35435a}.tag.active{background:#174a34;color:#b7f5d0}.tag.wait{background:#514323;color:#ffe2a0}.tabs{display:flex;gap:7px;margin:14px 0}.tabs button{flex:1}.tabs .selected{background:var(--gold);color:#182131}.hidden{display:none}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:12px;color:var(--m)}.field input,.field select{width:100%}dialog{background:var(--p);color:var(--t);border:1px solid var(--line);border-radius:14px;width:min(520px,95vw)}dialog::backdrop{background:#000b}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.log{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.note{line-height:1.5;color:var(--m);font-size:12px;margin-top:13px}@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}main,header>div{padding-left:11px;padding-right:11px}}
+</style></head>
+<body>
+<header><div><h1>⚔ RoK Farm Cloud <span style="color:var(--gold)">v3.0</span></h1><p>Control de granjas, inventario RSS e historial · versión local</p></div></header>
+<main>
+<section class="grid">
+ <div class="card"><div class="muted">Granjas</div><div class="metric" id="nfarms">25</div></div>
+ <div class="card"><div class="muted">Comida total</div><div class="metric" id="mfood">0</div></div>
+ <div class="card"><div class="muted">Madera total</div><div class="metric" id="mwood">0</div></div>
+ <div class="card"><div class="muted">Piedra + oro</div><div class="metric" id="mother">0</div></div>
+</section>
+<div class="tabs"><button id="tabF" onclick="showTab('farms')" class="selected">Granjas</button><button id="tabL" class="alt" onclick="showTab('logs')">Historial RSS</button><button id="tabB" class="alt" onclick="showTab('backup')">Copia de seguridad</button></div>
+<section id="farms">
+ <div class="toolbar"><input id="q" placeholder="Buscar granja o reino"><select id="rf"><option value="">Todos los reinos</option></select><button onclick="editFarm(-1)">＋ Agregar</button></div>
+ <div class="panel"><div class="tablewrap"><table class="tbl"><thead><tr><th>Cuenta</th><th>Reino</th><th>CH</th><th>Comida</th><th>Madera</th><th>Piedra</th><th>Oro</th><th>Estado</th><th></th></tr></thead><tbody id="farmRows"></tbody></table></div></div>
+</section>
+<section id="logs" class="hidden">
+ <div class="panel"><div class="row"><div><b>Registrar movimiento de RSS</b><div class="muted">Anota una recolección o ajuste manual.</div></div><button onclick="openLog()">＋ Registrar</button></div><div id="logRows" style="margin-top:12px"></div></div>
+</section>
+<section id="backup" class="hidden">
+ <div class="panel"><b>Guardar o recuperar tus datos</b><p class="muted">Exporta una copia JSON para conservar las 25 granjas y el historial. Puedes importarla en otro navegador.</p><div class="row"><button onclick="backup()">Descargar copia</button><label class="alt" style="padding:10px;border:1px solid var(--line);border-radius:8px;text-align:center">Importar copia<input id="restoreFile" type="file" accept=".json,application/json" style="display:none" onchange="restore(event)"></label></div><p class="note">Los datos se guardan en este navegador. La copia permite trasladarlos, pero todavía no existe sincronización automática entre dispositivos ni servidor cloud.</p></div>
+</section>
+<p class="note">Esta aplicación registra y calcula información que introduces. No inicia sesión en RoK, no lee datos del juego y no envía tropas automáticamente. Antes de integrar cualquier automatización, hay que verificar las reglas y las interfaces permitidas por el juego.</p>
+</main>
+<dialog id="farmDlg"><form id="farmForm"><h3 id="farmTitle">Editar granja</h3><input type="hidden" id="farmIndex"><div class="formgrid">
+<div class="field"><label>Nombre</label><input id="fname" required></div><div class="field"><label>Reino</label><input id="realm"></div>
+<div class="field"><label>Ayuntamiento</label><select id="ch"><option value="">Sin indicar</option><option>CH16</option><option>CH17</option><option>CH18</option><option>CH19</option><option>CH20</option><option>CH21</option><option>CH22</option><option>CH23</option><option>CH24</option><option>CH25</option></select></div>
+<div class="field"><label>Estado</label><select id="status"><option>Pendiente</option><option>Recolectando</option><option>En pausa</option><option>Revisar</option></select></div>
+<div class="field"><label>Comida</label><input id="food" type="number" min="0" value="0"></div><div class="field"><label>Madera</label><input id="wood" type="number" min="0" value="0"></div><div class="field"><label>Piedra</label><input id="stone" type="number" min="0" value="0"></div><div class="field"><label>Oro</label><input id="gold" type="number" min="0" value="0"></div>
+</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="alt" onclick="farmDlg.close()">Cancelar</button><button>Guardar</button></div></form></dialog>
+<dialog id="logDlg"><form id="logForm"><h3>Registrar movimiento RSS</h3><div class="formgrid">
+<div class="field"><label>Granja</label><select id="logFarm"></select></div><div class="field"><label>Recurso</label><select id="resource"><option value="food">Comida</option><option value="wood">Madera</option><option value="stone">Piedra</option><option value="gold">Oro</option></select></div>
+<div class="field"><label>Movimiento</label><select id="direction"><option value="add">Recurso obtenido (+)</option><option value="subtract">Recurso gastado (-)</option><option value="set">Corregir saldo (=)</option></select></div><div class="field"><label>Cantidad</label><input id="amount" type="number" min="0" required></div>
+</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="alt" onclick="logDlg.close()">Cancelar</button><button>Guardar movimiento</button></div></form></dialog>
+<script>
+const K='rokFarmCloudV3';let data=JSON.parse(localStorage.getItem(K)||'null')||{farms:Array.from({length:25},(_,i)=>({name:'Farm '+String(i+1).padStart(2,'0'),realm:'',ch:'',food:0,wood:0,stone:0,gold:0,status:'Pendiente'})),logs:[]};
+const $=x=>document.getElementById(x),num=x=>Number(x||0),fmt=x=>num(x).toLocaleString('es-EC');
+function persist(){localStorage.setItem(K,JSON.stringify(data));render()}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+$('nfarms').textContent=data.farms.length;
+for(const [id,key] of [['mfood','food'],['mwood','wood']])$(id).textContent=fmt(data.farms.reduce((s,f)=>s+num(f[key]),0));
+$('mother').textContent=fmt(data.farms.reduce((s,f)=>s+num(f.stone)+num(f.gold),0));
+let realms=[...new Set(data.farms.map(f=>f.realm).filter(Boolean))],old=$('rf').value;$('rf').innerHTML='<option value="">Todos los reinos</option>'+realms.map(r=>`<option>${safe(r)}</option>`).join('');$('rf').value=realms.includes(old)?old:'';
+let q=$('q').value.toLowerCase(),r=$('rf').value;
+$('farmRows').innerHTML=data.farms.map((f,i)=>({...f,i})).filter(f=>(f.name+' '+f.realm).toLowerCase().includes(q)&&(!r||f.realm===r)).map(f=>`<tr><td><b>${safe(f.name)}</b></td><td>${safe(f.realm||'—')}</td><td>${safe(f.ch||'—')}</td><td>${fmt(f.food)}</td><td>${fmt(f.wood)}</td><td>${fmt(f.stone)}</td><td>${fmt(f.gold)}</td><td><span class="tag ${f.status==='Recolectando'?'active':f.status==='Pendiente'?'wait':''}">${safe(f.status)}</span></td><td><button class="alt" onclick="editFarm(${f.i})">Editar</button></td></tr>`).join('');
+$('logFarm').innerHTML=data.farms.map((f,i)=>`<option value="${i}">${safe(f.name)}${f.realm?' · '+safe(f.realm):''}</option>`).join('');
+$('logRows').innerHTML=data.logs.slice().reverse().slice(0,100).map(l=>`<div class="log"><b>${safe(l.farm)}</b> · ${safe(l.resourceName)} · ${safe(l.action)} ${fmt(l.amount)}<div class="muted">${safe(l.date)}</div></div>`).join('')||'<p class="muted">Todavía no hay movimientos registrados.</p>';
+}
+function showTab(t){for(const x of ['farms','logs','backup'])$(x).classList.toggle('hidden',x!==t);for(const [id,v] of [['tabF','farms'],['tabL','logs'],['tabB','backup']])$(id).className=v===t?'':'alt'}
+function editFarm(i){let f=i<0?{name:'Farm '+String(data.farms.length+1).padStart(2,'0'),realm:'',ch:'',food:0,wood:0,stone:0,gold:0,status:'Pendiente'}:data.farms[i];$('farmIndex').value=i;for(const [id,k] of [['fname','name'],['realm','realm'],['ch','ch'],['status','status'],['food','food'],['wood','wood'],['stone','stone'],['gold','gold']])$(id).value=f[k]??'';$('farmTitle').textContent=i<0?'Agregar granja':'Editar '+f.name;farmDlg.showModal()}
+$('farmForm').addEventListener('submit',e=>{e.preventDefault();let i=+$('farmIndex').value,f={name:$('fname').value.trim(),realm:$('realm').value.trim(),ch:$('ch').value,status:$('status').value,food:num($('food').value),wood:num($('wood').value),stone:num($('stone').value),gold:num($('gold').value)};if(i<0)data.farms.push(f);else data.farms[i]=f;persist();farmDlg.close()});
+function openLog(){logDlg.showModal()}
+$('logForm').addEventListener('submit',e=>{e.preventDefault();let i=+$('logFarm').value,k=$('resource').value,a=num($('amount').value),dir=$('direction').value,f=data.farms[i];if(dir==='add')f[k]+=a;else if(dir==='subtract')f[k]=Math.max(0,f[k]-a);else f[k]=a;let names={food:'comida',wood:'madera',stone:'piedra',gold:'oro'};data.logs.push({farm:f.name,resourceName:names[k],action:dir==='add'?'obtuvo':dir==='subtract'?'gastó':'ajustó a',amount:a,date:new Date().toLocaleString('es-EC')});persist();logDlg.close();$('amount').value=''});
+function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rok-farm-cloud-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let d=JSON.parse(reader.result);if(!Array.isArray(d.farms)||!Array.isArray(d.logs))throw Error();data=d;persist();alert('Copia restaurada.')}catch{alert('El archivo no parece una copia válida.')}};reader.readAsText(file);e.target.value=''}
+$('q').addEventListener('input',render);$('rf').addEventListener('change',render);render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
